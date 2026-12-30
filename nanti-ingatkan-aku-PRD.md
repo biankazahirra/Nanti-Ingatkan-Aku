@@ -1,6 +1,6 @@
 # NANTI INGATKAN AKU
 
-**Personal Memory Assistant — Product Requirements Document, Technical Blueprint, and AI Agent Brief**
+**Personal Memory Assistant — Product Requirements Document and Technical Blueprint**
 
 | Field | Value |
 | --- | --- |
@@ -12,8 +12,8 @@
 | Product UI language | Indonesian (`id-ID`), architected for later localization |
 | Spec language | English |
 | Owner | *(to be filled)* |
-| Implementer | AI coding agent + human reviewer |
-| Supersedes | `nanti-ingatkan-aku-PRD.v1-original.md` |
+
+| Supersedes | Version 1.0 |
 
 ---
 
@@ -23,7 +23,7 @@
 
 | Version | Date | Summary |
 | --- | --- | --- |
-| 1.0 | — | Initial PRD / blueprint / agent brief. |
+| 1.0 | — | Initial PRD / blueprint. |
 | 2.0 | 2026-10-23 | Restructured into testable Markdown. Added executive summary, personas, measurable success criteria, requirement IDs, per-requirement acceptance rules, concrete SQLite DDL, notification state machine and Android policy handling, search algorithm, import/export schema with limits, accessibility and performance budgets, device test matrix, risk register, and a decision log with default assumptions. Fixed: category naming (`borrowed_item` → `lent_item`), touch-target size (44 → 48 dp), single-reminder lifecycle dead-end, SQLite case-insensitivity claim, missing notification deep link, missing notification-content privacy control, missing delete-all-data, undefined DST/archive/import edge cases. |
 
 ### 0.2 How to read this document
@@ -34,59 +34,15 @@
 - The tag **`[verify]`** marks a claim that depends on the target Android SDK, device, or package version. It must be confirmed on a real device before it is reported as working.
 - Every requirement should map to at least one acceptance check in §9.4.
 
-### 0.3 Instructions for the implementing AI agent
-
-You are building a personal, offline-first Android app. Treat this document as the product specification. It is intentionally explicit about scope, data, and failure behavior; follow it and record deviations.
-
-**Before changing code**
-
-1. Inspect the repository, existing work, framework, package manager, tests, CI, Android manifest, and any repository-specific instructions.
-2. Report: findings, proposed architecture, platform constraints (min/target SDK), security and backup trade-offs, dependency choices, and a phased plan.
-3. Prefer existing conventions. If the repository is empty, bootstrap **Flutter + Dart + sqflite** (§7.1) and request approval before introducing any other stack.
-4. Never assume a backend, paid API, AI model, credentials, or iOS signing exists.
-5. Implement one verifiable vertical slice at a time. Run the checks that actually exist (`flutter analyze`, `flutter test`, integration tests) and report real output.
-
-**Guardrails**
-
-- Do **not** add network permission, analytics, crash-reporting SDKs, or remote services without explicit owner approval (see `DEC-10`).
-- Do **not** perform a destructive database migration without a backup path and a migration test.
-- Do **not** invent metrics, benchmarks, test results, or device validation.
-- Do **not** claim "exact", "guaranteed", "encrypted", "AI", or "OCR" behavior that the build does not provide.
-- Do **not** store memory text, notification text, or exported payloads in logs.
-- Stop and ask when a decision is security-sensitive, irreversible, or changes the product scope.
-
-**Definition of done for every deliverable**
-
-- [ ] `flutter analyze` passes with no new warnings.
-- [ ] `dart format` applied; new unit/widget tests added and passing.
-- [ ] Any schema change ships with a migration and a migration test.
-- [ ] UI strings live in ARB files (no hardcoded user-facing text).
-- [ ] Touch targets ≥ 48 dp; semantics labels present; usable at 200% font scale.
-- [ ] No PII in logs or error messages.
-- [ ] New `[verify]` items recorded as pending device checks, not silently assumed.
-- [ ] README / CHANGELOG updated if behavior or setup changed.
-
-**Required report format at the end of each phase**
-
-1. What changed (files/areas) and why.
-2. Commands run and their actual results.
-3. Tests passing, failing, or not written — with reasons.
-4. What was verified on a physical device vs. what remains unverified.
-5. Risks, unknowns, and deviations from this PRD.
-6. The smallest next milestone.
-7. Decisions needed from the owner.
-
----
-
 ## 1. Executive summary
 
 **Nanti Ingatkan Aku** is a private pocket memory for one person. It captures a small but important fact in seconds ("the spare charger is in the blue drawer", "Rina borrowed the book", "laptop warranty ends 12 Dec 2027"), makes it findable offline, and optionally attaches a one-time reminder.
 
 **The product bet:** people do not need another to-do list or note hierarchy. They need *fast capture + reliable retrieval + optional follow-up*, with the record remaining authoritative even when a notification never arrives.
 
-**MVP boundary:** Android, local-only, one-time reminders, four categories, keyword search, JSON export/import. No accounts, no cloud, no AI, no OCR, no recurring reminders, no collaboration.
+**MVP boundary:** Android, local-only, one-time reminders, four categories, keyword search, JSON export/import. No accounts, no cloud, no OCR, no recurring reminders, no collaboration.
 
-**Top risks:** Android notification delivery on OEM devices; exact-alarm policy changes; data loss during import; scope creep toward AI features; storage privacy vs. OS auto-backup.
+**Top risks:** Android notification delivery on OEM devices; exact-alarm policy changes; data loss during import; scope creep toward automated interpretation; storage privacy vs. OS auto-backup.
 
 **What makes v2.0 different:** every P0 requirement is now testable, the data model is concrete, notification failure modes are specified, and open questions have default decisions so implementation can start without guessing.
 
@@ -114,7 +70,7 @@ Lives on her phone, has 30–80 small facts in flight (warranties, loans, servic
 Tracks appliance warranties, AC service, and items lent to family. Low tolerance for configuration. Wants a printed/exported copy before switching phones.
 
 **Anti-persona (explicitly not served in MVP)**
-Teams, shared households, project managers, users who want AI chat over their notes, users who need server-side integrations.
+Teams, shared households, project managers, users who want conversational search over their notes, users who need server-side integrations.
 
 ### 2.3 Jobs to be done
 
@@ -132,7 +88,7 @@ Teams, shared households, project managers, users who want AI chat over their no
 2. **A memory is useful without a reminder.** Reminders are an attachment, never the record.
 3. **The database is the truth; notifications are a channel.** Delivery failure must never lose or hide a record.
 4. **Offline is the default state.** No feature may require connectivity.
-5. **Honest UI.** No fake precision, no fake AI, no hidden uploads, no silent data replacement.
+5. **Honest UI.** No fake precision, no hidden uploads, no silent data replacement.
 6. **User data is portable.** Export must always work without a server or account.
 7. **When in doubt, do less and say so.** Prefer a documented limitation over an unreliable promise.
 
@@ -168,7 +124,7 @@ Reference device for M-06/M-07: mid-range 2022–2023 Android (≈ Snapdragon 68
 
 ### 3.3 Non-goals (MVP)
 
-Cloud sync, accounts, collaboration, sharing, social features, bank or e-commerce integrations, AI chat, semantic search, OCR, voice transcription, location triggers, automatic ingestion of chats/screenshots, background server jobs, recurring reminders, multiple reminders per memory, attachments, encryption at rest, app lock, iOS support. These are backlog items (§4.2), not silent omissions.
+Cloud sync, accounts, collaboration, sharing, social features, bank or e-commerce integrations, conversational search, semantic search, OCR, voice transcription, location triggers, automatic ingestion of chats/screenshots, background server jobs, recurring reminders, multiple reminders per memory, attachments, encryption at rest, app lock, iOS support. These are backlog items (§4.2), not silent omissions.
 
 ---
 
@@ -1105,7 +1061,7 @@ Sequencing rules: never start Phase 3 before Phase 1 persistence is proven acros
 | RSK-03 | Timezone/DST bugs produce wrong due times | Medium | High | Dedicated module, injected clock, gap/overlap rules, fixture tests |
 | RSK-04 | Import corrupts or wipes data | Low | Critical | Full validation before write, single transaction, rollback test, pre-import data untouched |
 | RSK-05 | OS auto-backup contradicts "local-only" claim | Medium | High | Disable backup + exclusion rules, disclose trade-off, export is the recovery path |
-| RSK-06 | Scope creep to AI/OCR/sync | High | High | Explicit non-goals + P1/P2 backlog + experiment rule |
+| RSK-06 | Scope creep to OCR/sync | High | High | Explicit non-goals + P1/P2 backlog + experiment rule |
 | RSK-07 | Accessibility regressions late in release | Medium | Medium | A11y checks in DoD, TalkBack pass each phase |
 | RSK-08 | Plugin breakage after Flutter/SDK upgrade | Medium | Medium | Pin versions, upgrade deliberately, device regression checklist |
 | RSK-09 | User loses device/data without a backup | Medium | High | Onboarding nudge, Settings export reminder after N memories, documented limits |
@@ -1175,7 +1131,7 @@ If an answer is still missing, proceed only with reversible work and state the a
 
 1. The repository is empty at the time of writing; no existing stack takes precedence.
 2. The owner accepts English for the specification and Indonesian for the UI.
-3. No backend, account, AI model, or paid service will be introduced in MVP.
+3. No backend, account, or paid service will be introduced in MVP.
 4. A physical Android device is available for Phase 3–5 verification.
 5. Play Store distribution is the target channel; if sideload-only, the exact-alarm and target-SDK constraints relax but the privacy rules do not.
 6. The MVP is free and personal; no monetization requirements exist.

@@ -1,16 +1,17 @@
 # Nanti Ingatkan Aku
 
-Offline-first personal memory assistant. One place to write down the small things
-people forget — where an item is, what was lent to whom, when a warranty ends,
-when service is due — and an optional reminder on top of each note.
+An offline Android notebook for things you need to remember later. Record where you put an item, who borrowed it, or when its warranty expires.
 
-Indonesian-only UI (DEC-02), no account, no server, no analytics, no network
-permission in release.
+Built with Flutter, Riverpod, SQLite and local notifications. The Indonesian interface works without an account or internet permission in release builds.
 
-- Status: v1.0.0+1 (MVP, P0 scope complete)
-- Spec: [`nanti-ingatkan-aku-PRD.md`](nanti-ingatkan-aku-PRD.md)
+## Try a sample workflow
 
----
+1. Create a **Dipinjamkan** note with a fictional borrower and item.
+2. Set a reminder for tomorrow and check **7 hari ke depan**.
+3. Search for the item and archive the note. Archiving keeps the reminder active.
+4. Export a JSON backup using sample records. The export is unencrypted and imports replace existing records.
+
+[Product specification](nanti-ingatkan-aku-PRD.md) · [Automated tests](test) · [Android project](android)
 
 ## 1. What it does
 
@@ -211,7 +212,7 @@ inside a body hangs until the ten-minute test timeout.
 
 ## 9. Verified versus unverified
 
-Verified by tooling on Flutter 3.47.7 / Dart 3.13.5 (Windows, JDK 25, Android
+Previously recorded results on Flutter 3.47.7 / Dart 3.13.5 (Windows, JDK 25, Android
 SDK 36):
 
 - `flutter analyze` clean, `dart format` clean, 202 tests passing, ARB generation.
